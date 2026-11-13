@@ -1,0 +1,91 @@
+<mxfile host="app.diagrams.net" agent="cursor" version="22.1.0">
+  <diagram id="rustinel-pipeline" name="Rustinel 检测流水线">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1680" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Rustinel v1.9.1 端点检测流水线（据 rustinel.io 公开文档，2026-11-13 整理）" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="900" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="lane1" value="采集（各平台原生传感器，不经第三方 Agent）" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="40" y="70" width="1560" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="win" value="Windows · 稳定&#10;ETW + System/Security 事件日志&#10;进程、网络出入站、文件、注册表、镜像加载&#10;DNS、PowerShell、WMI、服务、计划任务&#10;event.provider = etw | windows_event_log" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;spacingLeft=8;" vertex="1" parent="lane1">
+          <mxGeometry x="40" y="40" width="470" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="lin" value="Linux · 稳定&#10;eBPF / Aya，内核 5.8+ 且需 BTF，musl 静态&#10;sched tracepoint；sys_enter_connect&#10;openat / unlinkat / renameat；UDP/53 DNS&#10;CAP_BPF + CAP_PERFMON + CAP_NET_ADMIN，或 CAP_SYS_ADMIN" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;align=left;spacingLeft=8;" vertex="1" parent="lane1">
+          <mxGeometry x="540" y="40" width="470" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="mac" value="macOS · 实验&#10;Endpoint Security + /dev/bpf&#10;进程与文件；网络/DNS 为抓包&#10;需 root + 一次完全磁盘访问&#10;网络进程归因为尽力而为" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=8;" vertex="1" parent="lane1">
+          <mxGeometry x="1040" y="40" width="470" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="norm" value="用户态归一化&#10;平台记录 → 同一套 Sysmon 风格字段（ECS 对齐）&#10;飞行中富化：进程上下文、DNS 缓存、SID 解析、连接聚合&#10;重活在用户态：规则、格式化、输出。内核侧只抓原始事件并尽快送出" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="280" y="270" width="1080" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="win" target="norm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="lin" target="norm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="mac" target="norm">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="lane2" value="端点本地检测（热加载；无云端打分）" style="swimlane;horizontal=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontStyle=1;startSize=28;" vertex="1" parent="1">
+          <mxGeometry x="40" y="390" width="1560" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="sigma" value="Sigma&#10;对归一化字段做行为匹配&#10;无状态通过之后再跑关联规则&#10;关联状态在规则重载时清空&#10;同一事件只输出最高严重级别" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;spacingLeft=8;" vertex="1" parent="lane2">
+          <mxGeometry x="40" y="45" width="470" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="yara" value="YARA&#10;进程启动时扫可执行文件&#10;合格的落盘文件：250ms 沉降后再扫&#10;内存扫描默认关闭（Linux memfd 除外）&#10;不在事件热路径上；命中一律 critical" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;align=left;spacingLeft=8;" vertex="1" parent="lane2">
+          <mxGeometry x="540" y="45" width="470" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ioc" value="IOC&#10;哈希：后台工人，对进程启动映像&#10;IP/CIDR、域名、路径正则：内联&#10;回放只跑后三类&#10;哈希与 YARA 回放时跳过" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=8;" vertex="1" parent="lane2">
+          <mxGeometry x="1040" y="45" width="470" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="norm" target="sigma">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="norm" target="yara">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="norm" target="ioc">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="alert" value="告警输出&#10;ECS NDJSON，默认本地磁盘&#10;edr.rule.engine = Sigma | Yara | Ioc&#10;可选转发：Elastic、Splunk、OpenSearch、Sentinel、Wazuh&#10;转发是开关，不是运行条件" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="80" y="610" width="520" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="resp" value="可选响应&#10;告警之后终止进程，三平台都有&#10;默认关闭，有 dry-run&#10;不是执行前拦截&#10;回放时永不执行" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="640" y="610" width="400" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="sigma" target="alert">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="yara" target="alert">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="ioc" target="alert">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;" edge="1" parent="1" source="alert" target="resp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cap" value="capture&#10;与在线检测同一批传感器&#10;记录归一化事件，不跑规则、不写告警、不响应&#10;产物：ndjson + manifest.json&#10;status=complete 才允许回放；丢失则 incomplete" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="80" y="780" width="520" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="replay" value="replay&#10;无传感器、无需提权，可跨操作系统&#10;Sigma 路由看 manifest 里的平台，不看回放机器&#10;确定性、不去重、不热加载&#10;跳过 YARA 和哈希 IOC；内联 IP/域名/路径 IOC 仍跑&#10;拒绝写入在线告警目录" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;spacingLeft=8;" vertex="1" parent="1">
+          <mxGeometry x="700" y="780" width="560" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="e11" value="归一化之后、检测之前" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;dashed=1;" edge="1" parent="1" source="norm" target="cap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=block;" edge="1" parent="1" source="cap" target="replay">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="通道有界，过载时丢事件而不是堵住生产者。丢弃按通道计数，rustinel doctor 能看到；丢掉的事件不会重放。&#10;Linux 网络范围在公开文档里不一致：2026-10 博客写只有出站 connect；规则库写 1.6.0+ fexit 会上报 accepted connection。本图不把入站画成已证实能力。&#10;高权限攻击者可以停 ETW、卸载 eBPF 或杀掉 Agent。文档把这写成边界，而不是未完成项。" style="text;html=1;strokeColor=#d6b656;fillColor=#fff2cc;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;whiteSpace=wrap;rounded=1;" vertex="1" parent="1">
+          <mxGeometry x="80" y="930" width="1180" height="80" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
