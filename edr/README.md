@@ -29,7 +29,7 @@
 | 检测工程 | [SigmaHQ 覆盖率测量](rustinel-sigma-coverage-measured-翻译与总结-20261113.md) | 「能开火」不是「能检出」，以及什么字段挡住了其余规则 |
 | 检测工程 | [检测如何静默失效](rustinel-silent-detection-failures-翻译与总结-20261113.md) | 九类不出错、也不告警的失效 |
 | 检测工程 | [对录制回放规则](rustinel-capture-replay-翻译与总结-20261113.md) | 录一次行为、离线回放同一检测器 |
-| 规则库 | [官方 120 条全文](rules/README.md) | 按 Linux / macOS / Windows 保存目录页原文、中文说明和使用场景 |
+| 规则库 | [官方 120 条全文](rules/README.md) | 目录页原文、中文说明、使用场景，以及规则仓库 `7ab0082` 的 Sigma/YARA 全文 |
 | 规则库 | [120 条归纳](rustinel-detection-rules-library-翻译与总结-20261113.md) | 传感器语义和与博客的口径差异，不是逐条全文 |
 
 架构图：[rustinel-detection-pipeline.drawio](rustinel-detection-pipeline.drawio)
